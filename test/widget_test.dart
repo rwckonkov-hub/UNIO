@@ -6,6 +6,10 @@ void main(){
  test('15 supported language choices',(){expect(languages.length,15);});
  testWidgets('missing configuration is explicit',(tester) async{
   await tester.pumpWidget(const UnioApp(configured:false));
-  expect(find.textContaining('Firebase is not configured'),findsOneWidget);
+  expect(find.textContaining('только локальные данные'),findsOneWidget);
+  expect(find.text('Чаты'),findsOneWidget);
+  await tester.tap(find.text('Профиль'));
+  await tester.pumpAndSettle();
+  expect(find.text('Open Graph Lab'),findsOneWidget);
  });
 }
