@@ -145,6 +145,7 @@ class _ChatPageState extends State<ChatPage>{
   }
   @override
   Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Chat • Alpha')),body:SafeArea(child:Column(children:[
+    const Padding(padding:EdgeInsets.all(8),child:Text('Engineering alpha: messages are NOT end-to-end encrypted. Use test data only.',textAlign:TextAlign.center,style:TextStyle(fontWeight:FontWeight.bold))),
     const Text('Original messages only • Translation coming next'),
     TextButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const CardsPreview())),child:const Text('Cards Lab • local preview')),
     Expanded(child:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:messages.orderBy('createdAt',descending:true).limit(100).snapshots(),builder:(context,snapshot){
