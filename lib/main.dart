@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'unio_cards.dart';
+import 'unio_graph.dart';
 import 'message_transport.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -33,11 +34,11 @@ class UnioApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title:'UNIO', debugShowCheckedModeBanner:false,
-    theme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF635BFF)),useMaterial3:true),
+    theme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF8297C7)),useMaterial3:true,scaffoldBackgroundColor:const Color(0xFFF6F8FC)),
     home:configured ? StreamBuilder<User?>(stream:FirebaseAuth.instance.authStateChanges(),builder:(context,snapshot){
       if(snapshot.connectionState==ConnectionState.waiting) return const Scaffold(body:Center(child:CircularProgressIndicator()));
       return snapshot.data==null ? const LoginPage() : HomePage(user:snapshot.data!);
-    }) : Scaffold(body:Builder(builder:(context)=>Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('Firebase is not configured. Messaging is unavailable.'),FilledButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const CardsPreview())),child:const Text('Open Cards Lab'))])))),
+    }) : Scaffold(body:Builder(builder:(context)=>Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('Firebase is not configured. Messaging is unavailable.'),FilledButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const CardsPreview())),child:const Text('Open Cards Lab')),OutlinedButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const GraphLab())),child:const Text('Open Graph Lab'))])))),
   );
 }
 class LoginPage extends StatefulWidget {
@@ -113,6 +114,7 @@ class _HomePageState extends State<HomePage>{
     TextField(controller:invite,decoration:const InputDecoration(labelText:'Contact invitation code')),
     FilledButton(onPressed:busy?null:openChat,child:const Text('Open chat')),
     Text(error),
+    OutlinedButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const GraphLab())),child:const Text('Graph Lab • fictional contacts')),
     const Text('Chats'),
     StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:db.collection('chats').where('members',arrayContains:uid).snapshots(),builder:(context,snapshot){
       if(snapshot.hasError)return const Text('Unable to load chats');
