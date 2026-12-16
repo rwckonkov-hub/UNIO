@@ -1,82 +1,158 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
-void main() => runApp(const UnioApp());
+const languages = {'ru':'Русский','en':'English','de':'Deutsch','es':'Español','fr':'Français','it':'Italiano','zh':'中文','ja':'日本語','ko':'한국어','ar':'العربية','tr':'Türkçe','pt':'Português','uk':'Українська','hi':'हिन्दी','pl':'Polski'};
+String chatId(String a, String b) => ([a,b]..sort()).join('_');
+bool validMessage(String s) => s.trim().isNotEmpty && s.trim().length <= 4000;
 
-const languages = <String, String>{
-  'ru': 'Русский',
-  'en': 'English',
-  'de': 'Deutsch',
-  'es': 'Español',
-  'fr': 'Français',
-};
-
-class UnioApp extends StatefulWidget {
-  const UnioApp({super.key});
-  @override
-  State<UnioApp> createState() => _UnioAppState();
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  const project = String.fromEnvironment('FIREBASE_PROJECT_ID');
+  const key = String.fromEnvironment('FIREBASE_API_KEY');
+  const app = String.fromEnvironment('FIREBASE_APP_ID');
+  const sender = String.fromEnvironment('FIREBASE_SENDER_ID');
+  if ([project,key,app,sender].any((s)=>s.isEmpty)) {
+    runApp(const UnioApp(configured:false));
+    return;
+  }
+  try {
+    await Firebase.initializeApp(options: const FirebaseOptions(apiKey:key, appId:app, messagingSenderId:sender, projectId:project));
+    runApp(const UnioApp(configured:true));
+  } catch (_) {
+    runApp(const UnioApp(configured:false));
+  }
 }
-
-class _UnioAppState extends State<UnioApp> {
-  String language = 'ru';
-
+class UnioApp extends StatelessWidget {
+  const UnioApp({super.key, required this.configured});
+  final bool configured;
   @override
   Widget build(BuildContext context) => MaterialApp(
-        title: 'UNIO',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF5548E8)),
-          useMaterial3: true,
-        ),
-        home: Scaffold(
-          appBar: AppBar(title: const Text('UNIO')),
-          body: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const SizedBox(height: 32),
-                  const Icon(Icons.translate, size: 72, color: Color(0xFF5548E8)),
-                  const SizedBox(height: 20),
-                  const Text('Anyone. Any language.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 12),
-                  const Text('Выберите язык интерфейса / Choose your language',
-                      textAlign: TextAlign.center),
-                  const SizedBox(height: 24),
-                  DropdownButtonFormField<String>(
-                    value: language,
-                    decoration: const InputDecoration(
-                      border: OutlineInputBorder(),
-                      labelText: 'Language',
-                    ),
-                    items: languages.entries
-                        .map((entry) => DropdownMenuItem(
-                              value: entry.key,
-                              child: Text(entry.value),
-                            ))
-                        .toList(),
-                    onChanged: (value) {
-                      if (value != null) setState(() => language = value);
-                    },
-                  ),
-                  const SizedBox(height: 24),
-                  const Card(
-                    child: Padding(
-                      padding: EdgeInsets.all(20),
-                      child: Text(
-                        'UNIO Alpha 0.0.1\n\n'
-                        'This is a UI prototype. Real messaging, accounts and '
-                        'translation are not connected yet.',
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-      );
+    title:'UNIO', debugShowCheckedModeBanner:false,
+    theme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF5548E8)),useMaterial3:true),
+    home:configured ? StreamBuilder<User?>(stream:FirebaseAuth.instance.authStateChanges(),builder:(context,snapshot){
+      if(snapshot.connectionState==ConnectionState.waiting) return const Scaffold(body:Center(child:CircularProgressIndicator()));
+      return snapshot.data==null ? const LoginPage() : HomePage(user:snapshot.data!);
+    }) : const Scaffold(body:Center(child:Padding(padding:EdgeInsets.all(24),child:Text('UNIO • Anyone. Any language.\n\nFirebase is not configured. Messaging is unavailable.',textAlign:TextAlign.center)))),
+  );
+}
+class LoginPage extends StatefulWidget {
+  const LoginPage({super.key});
+  @override
+  State<LoginPage> createState()=>_LoginPageState();
+}
+class _LoginPageState extends State<LoginPage>{
+  final email=TextEditingController(), password=TextEditingController();
+  bool busy=false;
+  String error='';
+  Future<void> submit(bool register) async {
+    if(busy)return;
+    setState((){busy=true;error='';});
+    try{
+      if(register){await FirebaseAuth.instance.createUserWithEmailAndPassword(email:email.text.trim(),password:password.text);}
+      else{await FirebaseAuth.instance.signInWithEmailAndPassword(email:email.text.trim(),password:password.text);}
+    } on FirebaseAuthException catch(e){if(mounted)setState(()=>error=e.code);}
+    catch(_){if(mounted)setState(()=>error='Connection failed');}
+    finally{if(mounted)setState(()=>busy=false);}
+  }
+  @override
+  void dispose(){email.dispose();password.dispose();super.dispose();}
+  @override
+  Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('UNIO')),body:ListView(padding:const EdgeInsets.all(24),children:[
+    const Text('Anyone. Any language.',style:TextStyle(fontSize:26,fontWeight:FontWeight.bold)),
+    TextField(controller:email,keyboardType:TextInputType.emailAddress,decoration:const InputDecoration(labelText:'Email')),
+    TextField(controller:password,obscureText:true,decoration:const InputDecoration(labelText:'Password (6+ characters)')),
+    Text(error),FilledButton(onPressed:busy?null:()=>submit(false),child:const Text('Sign in')),
+    OutlinedButton(onPressed:busy?null:()=>submit(true),child:const Text('Create account')),
+  ]));
+}
+class HomePage extends StatefulWidget{
+  const HomePage({super.key,required this.user});
+  final User user;
+  @override
+  State<HomePage> createState()=>_HomePageState();
+}
+class _HomePageState extends State<HomePage>{
+  final invite=TextEditingController();
+  String language='en',error='';
+  bool busy=false;
+  FirebaseFirestore get db=>FirebaseFirestore.instance;
+  String get uid=>widget.user.uid;
+  @override
+  void dispose(){invite.dispose();super.dispose();}
+  Future<void> saveLanguage(String value) async {
+    try{await db.collection('profiles').doc(uid).set({'language':value});if(mounted)setState(()=>language=value);}
+    catch(_){if(mounted)setState(()=>error='Could not save language');}
+  }
+  Future<void> openChat() async{
+    final peer=invite.text.trim();
+    if(busy||peer==uid||!RegExp(r'^[a-zA-Z0-9_-]{1,128}$').hasMatch(peer)){setState(()=>error='Enter a valid contact code');return;}
+    setState((){busy=true;error='';});
+    try{
+      final id=chatId(uid,peer);
+      final ref=db.collection('chats').doc(id);
+      await db.runTransaction((tx) async{
+        final doc=await tx.get(ref);
+        if(!doc.exists)tx.set(ref,{'members':([uid,peer]..sort())});
+      });
+      if(mounted)await Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>ChatPage(id:id,uid:uid)));
+    }catch(_){if(mounted)setState(()=>error='Could not open chat. Check code and connection.');}
+    finally{if(mounted)setState(()=>busy=false);}
+  }
+  @override
+  Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('UNIO'),actions:[IconButton(onPressed:()=>FirebaseAuth.instance.signOut(),icon:const Icon(Icons.logout))]),body:ListView(padding:const EdgeInsets.all(16),children:[
+    StreamBuilder<DocumentSnapshot<Map<String,dynamic>>>(stream:db.collection('profiles').doc(uid).snapshots(),builder:(context,snapshot){
+      final stored=snapshot.data?.data()?['language'];
+      return DropdownButton<String>(value:languages.containsKey(stored)?stored as String:language,items:languages.entries.map((e)=>DropdownMenuItem(value:e.key,child:Text(e.value))).toList(),onChanged:(v){if(v!=null)saveLanguage(v);});
+    }),
+    OutlinedButton(onPressed:() async{await Clipboard.setData(ClipboardData(text:uid));if(context.mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Contact code copied')));},child:const Text('Copy my invitation code')),
+    TextField(controller:invite,decoration:const InputDecoration(labelText:'Contact invitation code')),
+    FilledButton(onPressed:busy?null:openChat,child:const Text('Open chat')),
+    Text(error),
+    const Text('Chats'),
+    StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:db.collection('chats').where('members',arrayContains:uid).snapshots(),builder:(context,snapshot){
+      if(snapshot.hasError)return const Text('Unable to load chats');
+      return Column(children:(snapshot.data?.docs??[]).map((doc){
+        final members=List<String>.from(doc.data()['members'] as List);
+        final peer=members.firstWhere((m)=>m!=uid,orElse:()=>'?');
+        return ListTile(title:Text(peer),onTap:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>ChatPage(id:doc.id,uid:uid))));
+      }).toList());
+    }),
+  ]));
+}
+class ChatPage extends StatefulWidget{
+  const ChatPage({super.key,required this.id,required this.uid});
+  final String id,uid;
+  @override
+  State<ChatPage> createState()=>_ChatPageState();
+}
+class _ChatPageState extends State<ChatPage>{
+  final input=TextEditingController();
+  bool busy=false;
+  CollectionReference<Map<String,dynamic>> get messages=>FirebaseFirestore.instance.collection('chats').doc(widget.id).collection('messages');
+  @override
+  void dispose(){input.dispose();super.dispose();}
+  Future<void> send() async{
+    final text=input.text.trim();
+    if(busy||!validMessage(text))return;
+    setState(()=>busy=true);
+    try{await messages.add({'sender':widget.uid,'text':text,'createdAt':FieldValue.serverTimestamp()});if(mounted&&input.text.trim()==text)input.clear();}
+    catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Message not sent')));}
+    finally{if(mounted)setState(()=>busy=false);}
+  }
+  @override
+  Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Chat • Alpha')),body:SafeArea(child:Column(children:[
+    const Text('Original messages only • Translation coming next'),
+    Expanded(child:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:messages.orderBy('createdAt',descending:true).limit(100).snapshots(),builder:(context,snapshot){
+      if(snapshot.hasError)return const Center(child:Text('Unable to load messages'));
+      final docs=snapshot.data?.docs??[];
+      return ListView.builder(reverse:true,itemCount:docs.length,itemBuilder:(context,i){
+        final data=docs[i].data();
+        return Align(alignment:data['sender']==widget.uid?Alignment.centerRight:Alignment.centerLeft,child:Card(child:Padding(padding:const EdgeInsets.all(12),child:Text(data['text'] as String))));
+      });
+    })),
+    Row(children:[Expanded(child:TextField(controller:input,maxLength:4000,decoration:const InputDecoration(hintText:'Message'))),IconButton(onPressed:busy?null:send,icon:const Icon(Icons.send))]),
+  ])));
 }
