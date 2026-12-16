@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import '../lib/unio_graph.dart';
+import 'package:unio/unio_graph.dart';
 
 void main() {
   final graph = ContactGraph({
