@@ -156,13 +156,20 @@ class _ChatPageState extends State<ChatPage>{
   Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Chat • Alpha')),body:SafeArea(child:Column(children:[
     const Padding(padding:EdgeInsets.all(8),child:Text('Engineering alpha: messages are NOT end-to-end encrypted. Use test data only.',textAlign:TextAlign.center,style:TextStyle(fontWeight:FontWeight.bold))),
     const Text('Original messages only • Translation coming next'),
+    if(busy) const LinearProgressIndicator(),
     TextButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const CardsPreview())),child:const Text('Cards Lab • local preview')),
-    Expanded(child:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:messages.orderBy('createdAt',descending:true).limit(100).snapshots(),builder:(context,snapshot){
+    Expanded(child:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:messages.orderBy('createdAt',descending:true).limit(100).snapshots(includeMetadataChanges:true),builder:(context,snapshot){
       if(snapshot.hasError)return const Center(child:Text('Unable to load messages'));
       final docs=snapshot.data?.docs??[];
       return ListView.builder(reverse:true,itemCount:docs.length,itemBuilder:(context,i){
-        final data=docs[i].data();
-        return Align(alignment:data['sender']==widget.uid?Alignment.centerRight:Alignment.centerLeft,child:Card(child:Padding(padding:const EdgeInsets.all(12),child:Text(data['text'] as String))));
+        final doc=docs[i];
+        final data=doc.data();
+        final own=data['sender']==widget.uid;
+        return Align(alignment:own?Alignment.centerRight:Alignment.centerLeft,child:Card(child:Padding(padding:const EdgeInsets.all(12),child:Column(mainAxisSize:MainAxisSize.min,crossAxisAlignment:CrossAxisAlignment.end,children:[
+          Text(data['text'] as String),
+          if(own) Text(doc.metadata.hasPendingWrites?'Pending sync':doc.metadata.isFromCache?'Cached • sync unverified':'Accepted by server',style:Theme.of(context).textTheme.labelSmall),
+        ]))));
+
       });
     })),
     Row(children:[Expanded(child:TextField(controller:input,maxLength:4000,decoration:const InputDecoration(hintText:'Message'))),IconButton(onPressed:busy?null:send,icon:const Icon(Icons.send))]),
