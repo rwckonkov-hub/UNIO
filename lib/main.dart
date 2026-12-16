@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'unio_cards.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -31,11 +32,11 @@ class UnioApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) => MaterialApp(
     title:'UNIO', debugShowCheckedModeBanner:false,
-    theme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF5548E8)),useMaterial3:true),
+    theme:ThemeData(colorScheme:ColorScheme.fromSeed(seedColor:const Color(0xFF635BFF)),useMaterial3:true),
     home:configured ? StreamBuilder<User?>(stream:FirebaseAuth.instance.authStateChanges(),builder:(context,snapshot){
       if(snapshot.connectionState==ConnectionState.waiting) return const Scaffold(body:Center(child:CircularProgressIndicator()));
       return snapshot.data==null ? const LoginPage() : HomePage(user:snapshot.data!);
-    }) : const Scaffold(body:Center(child:Padding(padding:EdgeInsets.all(24),child:Text('UNIO • Anyone. Any language.\n\nFirebase is not configured. Messaging is unavailable.',textAlign:TextAlign.center)))),
+    }) : Scaffold(body:Builder(builder:(context)=>Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('Firebase is not configured. Messaging is unavailable.'),FilledButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const CardsPreview())),child:const Text('Open Cards Lab'))])))),
   );
 }
 class LoginPage extends StatefulWidget {
@@ -145,6 +146,7 @@ class _ChatPageState extends State<ChatPage>{
   @override
   Widget build(BuildContext context)=>Scaffold(appBar:AppBar(title:const Text('Chat • Alpha')),body:SafeArea(child:Column(children:[
     const Text('Original messages only • Translation coming next'),
+    TextButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const CardsPreview())),child:const Text('Cards Lab • local preview')),
     Expanded(child:StreamBuilder<QuerySnapshot<Map<String,dynamic>>>(stream:messages.orderBy('createdAt',descending:true).limit(100).snapshots(),builder:(context,snapshot){
       if(snapshot.hasError)return const Center(child:Text('Unable to load messages'));
       final docs=snapshot.data?.docs??[];
