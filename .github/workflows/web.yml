@@ -29,7 +29,13 @@ jobs:
           API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
           APP_ID: ${{ vars.FIREBASE_WEB_APP_ID }}
           SENDER: ${{ vars.FIREBASE_SENDER_ID }}
-        run: flutter build web --release --base-href /UNIO/ --dart-define=FIREBASE_PROJECT_ID="$PROJECT" --dart-define=FIREBASE_API_KEY="$API_KEY" --dart-define=FIREBASE_APP_ID="$APP_ID" --dart-define=FIREBASE_SENDER_ID="$SENDER"
+        run: flutter build web --release --pwa-strategy=none --base-href /UNIO/ --dart-define=FIREBASE_PROJECT_ID="$PROJECT" --dart-define=FIREBASE_API_KEY="$API_KEY" --dart-define=FIREBASE_APP_ID="$APP_ID" --dart-define=FIREBASE_SENDER_ID="$SENDER"
+      - name: Publish separate Serenity preview path
+        run: |
+          mkdir -p build/serenity-preview
+          cp -a build/web/. build/serenity-preview/
+          sed -i 's|<base href="/UNIO/">|<base href="/UNIO/serenity/">|' build/serenity-preview/index.html
+          mv build/serenity-preview build/web/serenity
       - uses: actions/upload-pages-artifact@v3
         with:
           path: build/web
