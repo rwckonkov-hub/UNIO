@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'unio_cards.dart';
 import 'unio_graph.dart';
+import 'serenity_demo.dart';
 import 'message_transport.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -38,7 +39,7 @@ class UnioApp extends StatelessWidget {
     home:configured ? StreamBuilder<User?>(stream:FirebaseAuth.instance.authStateChanges(),builder:(context,snapshot){
       if(snapshot.connectionState==ConnectionState.waiting) return const Scaffold(body:Center(child:CircularProgressIndicator()));
       return snapshot.data==null ? const LoginPage() : HomePage(user:snapshot.data!);
-    }) : Scaffold(body:Builder(builder:(context)=>Center(child:Column(mainAxisSize:MainAxisSize.min,children:[const Text('Firebase is not configured. Messaging is unavailable.'),FilledButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const CardsPreview())),child:const Text('Open Cards Lab')),OutlinedButton(onPressed:()=>Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const GraphLab())),child:const Text('Open Graph Lab'))])))),
+    }) : const SerenityDemo(),
   );
 }
 class LoginPage extends StatefulWidget {
