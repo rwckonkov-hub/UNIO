@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+ match /databases/{database}/documents {
+  function signedIn() { return request.auth != null; }
+  function member(chat) { return signedIn() && request.auth.uid in chat.members; }
+  match /profiles/{uid} {
+   allow read: if signedIn() && request.auth.uid == uid;
+   allow create, update: if signedIn() && request.auth.uid == uid && request.resource.data.keys().hasOnly(['language']) && request.resource.data.language in ['ru','en','de','es','fr','it','zh','ja','ko','ar','tr','pt','uk','hi','pl'];
+  }
+  match /chats/{id} {
+   allow get: if signedIn() && (!exists(/databases/$(database)/documents/chats/$(id)) || member(resource.data));
+   allow list: if member(resource.data);
+   allow create: if signedIn() && request.resource.data.keys().hasOnly(['members']) && request.resource.data.members is list && request.resource.data.members.size() == 2 && request.resource.data.members[0] is string && request.resource.data.members[1] is string && request.resource.data.members[0] < request.resource.data.members[1] && id == request.resource.data.members[0] + '_' + request.resource.data.members[1] && member(request.resource.data);
+   match /messages/{message} {
+    allow read: if member(get(/databases/$(database)/documents/chats/$(id)).data);
+    allow create: if member(get(/databases/$(database)/documents/chats/$(id)).data) && request.resource.data.keys().hasOnly(['sender','text','createdAt']) && request.resource.data.sender == request.auth.uid && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 4000 && request.resource.data.createdAt == request.time;
+   }
+  }
+ }
+}
