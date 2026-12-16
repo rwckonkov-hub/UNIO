@@ -1,0 +1,45 @@
+name: UNIO Web
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: unio-pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.29.3'
+          channel: stable
+      - run: flutter create --platforms=web --project-name unio .
+      - run: flutter pub get
+      - run: flutter analyze
+      - run: flutter test
+      - name: Build web app
+        env:
+          PROJECT: ${{ vars.FIREBASE_PROJECT_ID }}
+          API_KEY: ${{ vars.FIREBASE_WEB_API_KEY }}
+          APP_ID: ${{ vars.FIREBASE_WEB_APP_ID }}
+          SENDER: ${{ vars.FIREBASE_SENDER_ID }}
+        run: flutter build web --release --base-href /UNIO/ --dart-define=FIREBASE_PROJECT_ID="$PROJECT" --dart-define=FIREBASE_API_KEY="$API_KEY" --dart-define=FIREBASE_APP_ID="$APP_ID" --dart-define=FIREBASE_SENDER_ID="$SENDER"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
