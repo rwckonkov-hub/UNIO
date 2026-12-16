@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'unio_cards.dart';
+import 'message_transport.dart';
 import 'package:flutter/services.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -123,6 +124,14 @@ class _HomePageState extends State<HomePage>{
     }),
   ]));
 }
+class FirestoreMessageTransport implements MessageTransport {
+  FirestoreMessageTransport(this.messages);
+  final CollectionReference<Map<String,dynamic>> messages;
+  @override
+  Future<void> submit(MessageEnvelope message) => messages.doc(message.id).set({
+    'sender':message.sender,'text':message.text,'createdAt':FieldValue.serverTimestamp(),
+  });
+}
 class ChatPage extends StatefulWidget{
   const ChatPage({super.key,required this.id,required this.uid});
   final String id,uid;
@@ -139,7 +148,7 @@ class _ChatPageState extends State<ChatPage>{
     final text=input.text.trim();
     if(busy||!validMessage(text))return;
     setState(()=>busy=true);
-    try{await messages.add({'sender':widget.uid,'text':text,'createdAt':FieldValue.serverTimestamp()});if(mounted&&input.text.trim()==text)input.clear();}
+    try{await FirestoreMessageTransport(messages).submit(MessageEnvelope(id:messages.doc().id,sender:widget.uid,text:text));if(mounted&&input.text.trim()==text)input.clear();}
     catch(_){if(mounted)ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content:Text('Message not sent')));}
     finally{if(mounted)setState(()=>busy=false);}
   }
