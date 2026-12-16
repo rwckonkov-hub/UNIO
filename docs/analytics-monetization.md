@@ -1,0 +1,17 @@
+# UNIO Insights & Business — proposed architecture
+Status: design only. No tracking, advertising or new collection enabled.
+## Separation
+Identity store, encrypted messaging, consent ledger, analytics ingestion/warehouse and advertising service are separate trust domains. No chat IDs, contact graph, message/card content, translations, attachment metadata or private card categories in analytics. No advertiser access to individual profiles. Separate credentials, encryption, RBAC, audit logs, retention and deletion workflows.
+## Data catalog
+Optional self-declared country, region, city, broad adult age band, interface language and non-sensitive interest taxonomy. Prefer country/region over city for reporting; no GPS, exact DOB, inferred nationality, sensitive traits or cross-app tracking. Unknown/minor age: no personalized ads. Interests explicitly selected, not inferred from private communication. Each field has purpose, legal basis, source, retention, access and deletion policy. Do not collect speculative future-use data now.
+## Consent
+Separate opt-in for optional analytics and personalized advertising, default off; core messenger remains available without either. Versioned consent receipt, timestamp, purpose, withdrawal and deletion propagation. Necessary operational/security processing separately assessed. No advertising SDK access to messaging or identity. Assess GDPR, ePrivacy, local laws and DSA applicability before launch; DPIA and legal review as appropriate.
+## Analytics
+Allowlisted event schemas: app_open, onboarding_completed, feature_screen_open, app_version, coarse delivery latency bucket (no recipient or message identifiers). Reject unknown properties and free text. Use purpose-scoped rotating pseudonyms where necessary; pseudonymized data remains personal. Proposed raw retention 30 days subject to necessity review. Aggregate by day, region, language and platform; suppress small cells (initial threshold 100), prevent differencing, evaluate differential privacy and secure aggregation. No claim that threshold alone anonymizes data. Define DAU/MAU, retention, onboarding conversion and reliability with coverage bias disclosure.
+## Monetization
+Start with contextual ads in separate discovery/business surfaces, not private chats; clearly label ads. Optional adult personalization via on-device matching of user-selected interests and broad location against campaign catalog. Aggregate impressions/clicks with fraud controls; no per-user export, no sensitive or political targeting, no personalized ads for minors/unknown age. Premium subscriptions and business accounts as alternatives. No sale of personal records.
+## Proposed stores
+consent_receipts, optional_preferences (prefer device-local), allowlisted_events, aggregate_daily, campaigns, aggregate_campaign_metrics. No shared analytics/chat identifier. PostgreSQL for consent and campaign configuration; evaluate ClickHouse or equivalent for aggregate reporting later. Deletion/export service, regional hosting assessment and access auditing.
+## Release gates
+Test default-off, withdrawal, deletion, schema rejection, no plaintext/metadata leakage from private chats, small-cohort suppression, age safeguards and advertiser isolation. No real collection until purpose, notice, legal basis, retention and controls are approved.
+References: GDPR https://eur-lex.europa.eu/eli/reg/2016/679/oj/eng ; DSA https://eur-lex.europa.eu/eli/reg/2022/2065/oj/eng .
