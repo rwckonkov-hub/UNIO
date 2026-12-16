@@ -20,6 +20,10 @@ jobs:
           channel: stable
           cache: true
       - run: flutter create --platforms=android --project-name unio --org com.unio .
+      - name: Configure Android SDK compatibility
+        run: |
+          sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 23/; s/ndkVersion = flutter.ndkVersion/ndkVersion = "27.0.12077973"/; s/applicationId = "com.unio.unio"/applicationId = "com.unio.messenger"/' android/app/build.gradle.kts
+          grep -E 'minSdk = 23|ndkVersion = "27.0.12077973"|applicationId = "com.unio.messenger"' android/app/build.gradle.kts
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
